@@ -207,7 +207,7 @@ input:checked + .toggle-slider:before { transform: translateX(18px); background:
 
 <div id="sidebar">
   <div>
-    <h1>ClashRooms <span>Foto Editor</span> <span style="font-size:0.55rem;font-weight:400;color:#9ca3af;vertical-align:middle;">v1.1</span></h1>
+    <h1>ClashRooms <span>Foto Editor</span> <span style="font-size:0.55rem;font-weight:400;color:#9ca3af;vertical-align:middle;">v2.0 &middot; huisstijl 2027</span></h1>
   </div>
 
   <!-- Upload -->
@@ -283,6 +283,14 @@ input:checked + .toggle-slider:before { transform: translateX(18px); background:
   <div class="card">
     <details class="overlay-details">
       <summary>Overlay elementen</summary>
+      <div class="toggle-row">
+        <span class="toggle-label">Huisstijl 2027 (witte voet)</span>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-2027" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <p style="font-size:0.75rem;color:#9ca3af;margin:4px 0 10px">Uit = de oude stijl met bogen, gloed en logo rechtsonder.</p>
       <div class="toggle-row">
         <span class="toggle-label">Rode &amp; blauwe bogen</span>
         <label class="toggle">
@@ -360,6 +368,7 @@ let photoX = 0, photoY = 0, photoScale = 1;
 let isDragging = false, dragStartX = 0, dragStartY = 0, dragPhotoX = 0, dragPhotoY = 0;
 let previewScale = 1;
 let logoImg = null;
+let voetImg = null;  // huisstijl 2027: witte voet + logo + sterren (1080x1080, transparant)
 let arcRedPath2D = null;
 let arcBluePath2D = null;
 
@@ -382,6 +391,7 @@ const glowSlider = document.getElementById('glow-slider');
 const toggleArcs = document.getElementById('toggle-arcs');
 const toggleGlow = document.getElementById('toggle-glow');
 const toggleLogo = document.getElementById('toggle-logo');
+const toggle2027 = document.getElementById('toggle-2027');
 
 // ── Init Path2D arcs ──
 function initArcs() {
@@ -395,6 +405,10 @@ function loadLogo() {
   logoImg.onload = () => { if (photoImg) render(); };
   logoImg.onerror = () => { logoImg = null; };
   logoImg.src = 'assets/logo.png';
+  voetImg = new Image();
+  voetImg.onload = () => { if (photoImg) render(); };
+  voetImg.onerror = () => { voetImg = null; };
+  voetImg.src = 'assets/voet_2027_1080.png';
 }
 
 // ── Upload ──
@@ -538,6 +552,7 @@ glowSlider.addEventListener('input', () => {
 });
 toggleArcs.addEventListener('change', render);
 toggleGlow.addEventListener('change', render);
+toggle2027.addEventListener('change', render);
 toggleLogo.addEventListener('change', render);
 
 // ── Color adjustments (pixel manipulation) ──
@@ -720,15 +735,24 @@ function drawLogo(oc, S) {
   oc.drawImage(logoImg, x, y, logoW, logoH);
 }
 
+// ── Overlay: huisstijl 2027 of de oude stijl ──
+function drawOverlay(oc, S) {
+  if (toggle2027.checked) {
+    if (voetImg) oc.drawImage(voetImg, 0, 0, S, S);
+    return;
+  }
+  if (toggleArcs.checked) drawArcs(oc, S);
+  if (toggleGlow.checked) drawGlow(oc, S);
+  if (toggleLogo.checked) drawLogo(oc, S);
+}
+
 // ── Render to preview canvas ──
 function render() {
   if (!photoImg) return;
   const S = canvas.width;  // preview canvas size
   ctx.clearRect(0, 0, S, S);
   drawPhoto(ctx, S);
-  if (toggleArcs.checked) drawArcs(ctx, S);
-  if (toggleGlow.checked) drawGlow(ctx, S);
-  if (toggleLogo.checked) drawLogo(ctx, S);
+  drawOverlay(ctx, S);
 }
 
 // ── Render full 1080×1080 for download ──
@@ -738,9 +762,7 @@ function renderFull() {
   oc.width = S; oc.height = S;
   const c = oc.getContext('2d');
   drawPhoto(c, S);
-  if (toggleArcs.checked) drawArcs(c, S);
-  if (toggleGlow.checked) drawGlow(c, S);
-  if (toggleLogo.checked) drawLogo(c, S);
+  drawOverlay(c, S);
   return oc;
 }
 
